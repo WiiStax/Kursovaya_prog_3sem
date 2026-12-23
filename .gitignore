@@ -1,0 +1,5 @@
+exe_dll/
+build/
+.vscode/
+highscore.txt
+dependencies/
