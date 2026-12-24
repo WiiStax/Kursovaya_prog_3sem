@@ -211,7 +211,6 @@ private:
 
     void initTextures() {
 
-        // Игрок
         playerTex = createCreatureTexture({
             "     #     ",
             "    ###    ",
@@ -221,7 +220,6 @@ private:
             "###########"
         }, sf::Color(80, 255, 80), 4);
 
-        // Пришелец 30 очков
         alienTex30 = createCreatureTexture({
             "   ##   ",
             "  ####  ",
@@ -233,7 +231,6 @@ private:
             "# #  # #"
         }, sf::Color(255, 80, 255), 3);
 
-        // Пришелец 20 очков
         alienTex20 = createCreatureTexture({
             "  #     #  ",
             "   #   #   ",
@@ -245,7 +242,6 @@ private:
             "   ## ##   "
         }, sf::Color(80, 220, 255), 3);
 
-        // Пришелец 10 очков
         alienTex10 = createCreatureTexture({
             "    ####    ",
             " ########## ",
@@ -257,7 +253,6 @@ private:
             "##        ##"
         }, sf::Color(255, 160, 80), 3);
 
-        // 8 степеней разрушения дома
         houseTextures.push_back(createCreatureTexture({
             "  ##########  ",
             " ############ ",
@@ -424,13 +419,11 @@ private:
     void handleEvents() {
         while (const std::optional<sf::Event> event = window.pollEvent()) {
 
-            // Выход
             if (event->is<sf::Event::Closed>()) {
                 saveHighScore();
                 window.close();
             }
 
-            // Пауза при потере фокуса окна
             if (event->is<sf::Event::FocusLost>()) {
                 if (state == GameState::Playing) {
                     state = GameState::Paused;
@@ -438,11 +431,9 @@ private:
             }
 
             if (const sf::Event::KeyPressed* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
-                // Выход из паузы по Enter
                 if (state == GameState::Paused && keyPressed->code == sf::Keyboard::Key::Enter) {
                     state = GameState::Playing;
                 }
-                // Стрельба
                 if (state == GameState::Playing && keyPressed->code == sf::Keyboard::Key::Space) {
                     if (playerShootCooldown <= 0.f) {
                         sf::Vector2f p = playerSprite->getPosition();
@@ -477,7 +468,6 @@ private:
     void update(float dt) {
         if (state != GameState::Playing) return;
 
-        // Управление игроком
         if (playerShootCooldown > 0.f) playerShootCooldown -= dt;
         float moveX = 0.f;
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
@@ -491,7 +481,6 @@ private:
         pp.x = std::clamp(pp.x, 30.f, WINDOW_W - 30.f);
         playerSprite->setPosition(pp);
 
-        // Движение пришельцев
         bool hitEdge = false;
         int aliveAliens = 0;
         for (Alien& a : aliens) {
@@ -522,13 +511,11 @@ private:
         }
 
 
-        // Новая волна при уничтожении всех пришельцев
         if (aliveAliens == 0) {
             startNextWave();
             return;
         }
 
-        // Рандомная стрельба пришельцев
         alienShootTimer -= dt;
         if (alienShootTimer <= 0.f) {
             std::vector<Alien*> shooters;
@@ -544,12 +531,10 @@ private:
             alienShootTimer = tDist(rng);
         }
 
-        // Обновление пуль и столкновений
         for (Bullet& b : bullets) {
             if (b.alive) b.update(dt);
         }
 
-        // Столкновение пули с пулей
         for (size_t i = 0; i < bullets.size(); ++i) {
             if (!bullets[i].alive) continue;
             for (size_t j = i + 1; j < bullets.size(); ++j) {
@@ -561,13 +546,11 @@ private:
             }
         }
 
-        // Столкновения пуль с объектами
         bool playerHit = false;
         for (Bullet& b : bullets) {
             if (!b.alive) continue;
             sf::FloatRect bBox = b.shape.getGlobalBounds();
 
-            // С домами игрока
             for (House& h : houses) {
                 if (h.isAlive() && bBox.findIntersection(h.sprite.getGlobalBounds()).has_value()) {
                     h.takeDamage();
@@ -578,7 +561,6 @@ private:
             if (!b.alive) continue;
 
             if (b.fromPlayer) {
-                // Пуля игрока -> пришелец
                 for (Alien& a : aliens) {
                     if (a.alive && bBox.findIntersection(a.sprite.getGlobalBounds()).has_value()) {
                         a.alive = false;
@@ -589,7 +571,6 @@ private:
                     }
                 }
             } else {
-                // Пуля пришельца -> игрок
                 if (bBox.findIntersection(playerSprite->getGlobalBounds()).has_value()) {
                     b.alive = false;
                     playerHit = true;
@@ -598,10 +579,8 @@ private:
             }
         }
 
-        // Удаление уничтоженных пуль
         bullets.erase(std::remove_if(bullets.begin(), bullets.end(), [](const Bullet& b) { return !b.alive; }), bullets.end());
 
-        // Проверка проигрыша раунда (игрок подбит или все дома уничтожены)
         bool anyHouseAlive = false;
         for (House& h : houses) {
             if (h.isAlive()) {
@@ -634,7 +613,6 @@ private:
             btnStart->draw(window, mousePos);
             btnExit->draw(window, mousePos);
         } else {
-            // Отрисовка игрового поля
             for (House& h : houses) {
                 if (h.isAlive()) window.draw(h.sprite);
             }
@@ -646,7 +624,6 @@ private:
             }
             window.draw(*playerSprite);
 
-            // HUD
             sf::Text hudScore(font, "Score: " + std::to_string(score), 20);
             hudScore.setPosition({16.f, 10.f});
             window.draw(hudScore);
